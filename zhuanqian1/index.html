@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金币山 - 点击赚钱游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 顶部金币显示 */
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 215, 0, 0.1);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .coin-display {
+            font-size: 3em;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .coin-per-sec {
+            font-size: 1.2em;
+            color: #aaa;
+            margin-top: 10px;
+        }
+
+        /* 主游戏区域 */
+        .main-area {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* 金币山区域 */
+        .mountain-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+        }
+
+        .mountain {
+            width: 300px;
+            height: 300px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .mountain:active {
+            transform: scale(0.95);
+        }
+
+        .mountain-shape {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #c9a227 0%, #ffd700 30%, #daa520 60%, #b8860b 100%);
+            clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+            position: relative;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+        }
+
+        .mountain-shape::before {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 30%;
+            width: 40%;
+            height: 40%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 50%);
+            clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+        }
+
+        .mountain-glow {
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            right: -20px;
+            bottom: -20px;
+            background: radial-gradient(circle, rgba(255,215,0,0.3) 0%, transparent 70%);
+            animation: pulse 2s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .click-hint {
+            margin-top: 20px;
+            font-size: 1.1em;
+            color: #ffd700;
+        }
+
+        /* 浮动金币动画 */
+        .floating-coin {
+            position: fixed;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #ffd700;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 1000;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+        }
+
+        /* 小圆圈矿工 */
+        .miners-container {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            pointer-events: none;
+        }
+
+        .miner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #4ecdc4;
+            border-radius: 50%;
+            animation: orbit 3s linear infinite;
+            box-shadow: 0 0 10px #4ecdc4;
+        }
+
+        @keyframes orbit {
+            0% { transform: rotate(0deg) translateX(150px) rotate(0deg); }
+            100% { transform: rotate(360deg) translateX(150px) rotate(-360deg); }
+        }
+
+        /* 升级面板 */
+        .upgrade-panel {
+            width: 350px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .upgrade-panel h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+
+        .upgrade-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .upgrade-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 215, 0, 0.3);
+        }
+
+        .upgrade-item.locked {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .upgrade-item.disabled {
+            opacity: 0.5;
+        }
+
+        .upgrade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-name {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .upgrade-level {
+            font-size: 0.9em;
+            color: #4ecdc4;
+        }
+
+        .upgrade-info {
+            font-size: 0.85em;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+
+        .upgrade-btn {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, #ffd700 0%, #daa520 100%);
+            border: none;
+            border-radius: 8px;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upgrade-btn:hover:not(:disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .upgrade-btn:disabled {
+            background: #555;
+            color: #888;
+            cursor: not-allowed;
+        }
+
+        .upgrade-limit {
+            font-size: 0.85em;
+            color: #4ecdc4;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        /* 底部面板 */
+        .bottom-panels {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .panel h3 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #4ecdc4;
+        }
+
+        /* 天赋系统 */
+        .talent-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .talent-info {
+            flex: 1;
+        }
+
+        .talent-name {
+            font-weight: bold;
+        }
+
+        .talent-desc {
+            font-size: 0.8em;
+            color: #888;
+        }
+
+        .talent-btn {
+            padding: 8px 15px;
+            background: #e74c3c;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .talent-btn:hover:not(:disabled) {
+            background: #c0392b;
+        }
+
+        .talent-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        /* 事件面板 */
+        .event-panel {
+            text-align: center;
+        }
+
+        .event-timer {
+            font-size: 1.5em;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .current-event {
+            padding: 15px;
+            background: rgba(255, 215, 0, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .event-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .event-desc {
+            font-size: 0.9em;
+            color: #aaa;
+        }
+
+        /* 转生面板 */
+        .rebirth-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .rebirth-btn:hover:not(:disabled) {
+            box-shadow: 0 0 20px rgba(155, 89, 182, 0.5);
+        }
+
+        .rebirth-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        .rebirth-info {
+            font-size: 0.85em;
+            color: #888;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        /* 弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 500px;
+            text-align: center;
+            border: 2px solid #ffd700;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        .modal-text {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .modal-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #ffd700 0%, #daa520 100%);
+            border: none;
+            border-radius: 8px;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        /* 统计信息 */
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 215, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 215, 0, 0.5);
+        }
+
+        /* 响应式 */
+        @media (max-width: 900px) {
+            .main-area {
+                flex-direction: column;
+            }
+            .upgrade-panel {
+                width: 100%;
+            }
+            .bottom-panels {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Buff 效果 */
+        .buff-active {
+            animation: buffPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes buffPulse {
+            0%, 100% { box-shadow: 0 0 10px currentColor; }
+            50% { box-shadow: 0 0 30px currentColor; }
+        }
+
+        .buff-indicator {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            margin-left: 5px;
+        }
+
+        .buff-click { background: rgba(255, 107, 107, 0.3); color: #ff6b6b; }
+        .buff-miner { background: rgba(78, 205, 196, 0.3); color: #4ecdc4; }
+        .buff-gold { background: rgba(255, 215, 0, 0.3); color: #ffd700; }
+        .buff-discount { background: rgba(155, 89, 182, 0.3); color: #9b59b6; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="coin-display" id="coinDisplay">0.00 金币</div>
+            <div class="coin-per-sec">
+                <span id="coinsPerSec">0.00</span> 金币/秒
+                <span id="coinsPerClick"> | 每次点击: 0.10 金币</span>
+                <span id="buffIndicators"></span>
+            </div>
+            <div class="stats">
+                <div class="stat-item">点击力等级: <span id="clickLevel">1</span></div>
+                <div class="stat-item">小圆圈: <span id="minerCount">0</span></div>
+                <div class="stat-item">速度等级: <span id="speedLevel">1</span></div>
+                <div class="stat-item">效率等级: <span id="effLevel">1</span></div>
+                <div class="stat-item">天赋点: <span id="talentPoints">0</span></div>
+                <div class="stat-item">转生次数: <span id="rebirthCount">0</span></div>
+            </div>
+        </div>
+
+        <!-- 主区域 -->
+        <div class="main-area">
+            <!-- 金币山 -->
+            <div class="mountain-section">
+                <div class="miners-container" id="minersContainer"></div>
+                <div class="mountain" id="mountain">
+                    <div class="mountain-glow"></div>
+                    <div class="mountain-shape"></div>
+                </div>
+                <div class="click-hint">👆 点击金币山获取金币</div>
+            </div>
+
+            <!-- 升级面板 -->
+            <div class="upgrade-panel">
+                <h2>⬆️ 升级系统</h2>
+                
+                <div class="upgrade-item" id="clickUpgrade">
+                    <div class="upgrade-header">
+                        <span class="upgrade-name">💪 点击力升级</span>
+                        <span class="upgrade-level">等级 <span id="clickLevelDisplay">1</span></span>
+                    </div>
+                    <div class="upgrade-info">
+                        每次点击: <span id="clickPower">0.10</span> 金币
+                    </div>
+                    <div class="upgrade-limit">等级上限: <span id="clickLimit">1</span>/<span id="clickMax">10</span></div>
+                    <button class="upgrade-btn" id="clickUpgradeBtn">
+                        升级 - <span id="clickCost">15</span> 金币
+                    </button>
+                </div>
+
+                <div class="upgrade-item" id="minerUpgrade">
+                    <div class="upgrade-header">
+                        <span class="upgrade-name">🔵 雇佣小圆圈</span>
+                        <span class="upgrade-level">数量 <span id="minerCountDisplay">0</span></span>
+                    </div>
+                    <div class="upgrade-info">
+                        自动收益: <span id="minerPower">0.00</span> 金币/秒
+                    </div>
+                    <div class="upgrade-limit">数量上限: <span id="minerLimit">0</span>/<span id="minerMax">8</span></div>
+                    <button class="upgrade-btn" id="minerBtn">
+                        雇佣 - <span id="minerCost">30</span> 金币
+                    </button>
+                </div>
+
+                <div class="upgrade-item" id="speedUpgrade">
+                    <div class="upgrade-header">
+                        <span class="upgrade-name">⚡ 小圆圈速度</span>
+                        <span class="upgrade-level">等级 <span id="speedLevelDisplay">1</span></span>
+                    </div>
+                    <div class="upgrade-info">
+                        速度倍率: ×<span id="speedMultiplier">1.0</span>
+                    </div>
+                    <div class="upgrade-limit">等级上限: <span id="speedLimit">1</span>/<span id="speedMax">8</span></div>
+                    <button class="upgrade-btn" id="speedBtn">
+                        升级 - <span id="speedCost">150</span> 金币
+                    </button>
+                </div>
+
+                <div class="upgrade-item locked" id="effUpgrade">
+                    <div class="upgrade-header">
+                        <span class="upgrade-name">🔧 小圆圈效率</span>
+                        <span class="upgrade-level">等级 <span id="effLevelDisplay">1</span></span>
+                    </div>
+                    <div class="upgrade-info">
+                        基础收益: <span id="effBonus">0.00</span> (+<span id="effValue">0</span>)
+                    </div>
+                    <div class="upgrade-limit">等级上限: <span id="effLimit">1</span>/<span id="effMax">6</span></div>
+                    <button class="upgrade-btn" id="effBtn" disabled>
+                        升级 - <span id="effCost">1200</span> 金币
+                    </button>
+                    <div class="upgrade-info" style="color: #e74c3c; font-size: 0.8em;">
+                        解锁条件: 拥有5个小圆圈
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部面板 -->
+        <div class="bottom-panels">
+            <!-- 天赋系统 -->
+            <div class="panel">
+                <h3>🌟 天赋系统</h3>
+                <div class="talent-item">
+                    <div class="talent-info">
+                        <div class="talent-name">点击专精 <span id="clickTalent">0</span></div>
+                        <div class="talent-desc">每点 +4% 点击收益</div>
+                    </div>
+                    <button class="talent-btn" id="clickTalentBtn">+</button>
+                </div>
+                <div class="talent-item">
+                    <div class="talent-info">
+                        <div class="talent-name">管理专精 <span id="minerTalent">0</span></div>
+                        <div class="talent-desc">每点 +4% 小圆圈收益</div>
+                    </div>
+                    <button class="talent-btn" id="minerTalentBtn">+</button>
+                </div>
+                <div class="talent-item">
+                    <div class="talent-info">
+                        <div class="talent-name">经济专精 <span id="ecoTalent">0</span></div>
+                        <div class="talent-desc">每点 -2% 升级花费</div>
+                    </div>
+                    <button class="talent-btn" id="ecoTalentBtn">+</button>
+                </div>
+                <div style="text-align: center; margin-top: 15px; color: #888;">
+                    第 <span id="talentBuyCount">1</span> 个天赋点: <span id="talentCost">5000</span> 金币
+                </div>
+                <button class="upgrade-btn" id="buyTalentBtn" style="margin-top: 10px;">
+                    购买天赋点
+                </button>
+            </div>
+
+            <!-- 随机事件 -->
+            <div class="panel event-panel">
+                <h3>🎲 随机事件</h3>
+                <div class="event-timer">⏱️ <span id="eventTimer">03:00</span></div>
+                <div class="current-event" id="currentEvent">
+                    <div class="event-name" id="eventName">等待中...</div>
+                    <div class="event-desc" id="eventDesc">下一个事件将在计时结束后可抽取</div>
+                </div>
+                <button class="upgrade-btn" id="drawEventBtn" style="margin-top: 15px; display: none;">
+                    🎲 抽取事件
+                </button>
+                <div style="margin-top: 15px; font-size: 0.85em; color: #888;">
+                    <div>普通(60%) 稀有(25%)</div>
+                    <div>史诗(10%) 传说(5%)</div>
+                </div>
+            </div>
+
+            <!-- 转生系统 -->
+            <div class="panel">
+                <h3>🔄 转生系统</h3>
+                <div class="rebirth-info">
+                    <p>当所有升级达到上限时</p>
+                    <p>可选择"挖掘新山脉"</p>
+                    <p style="margin-top: 10px; color: #4ecdc4;">
+                        上限: 点击力<span id="maxClick">10</span> | 
+                        小圆圈<span id="maxMiner">8</span> |
+                        速度<span id="maxSpeed">8</span> |
+                        效率<span id="maxEff">6</span>
+                    </p>
+                </div>
+                <button class="rebirth-btn" id="rebirthBtn" disabled>
+                    🔒 未达到转生条件
+                </button>
+                <div class="rebirth-info">
+                    <p>转生效果: 保留金币、天赋点</p>
+                    <p>等级上限+5, 升级花费-8%</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗 -->
+    <div class="modal" id="eventModal">
+        <div class="modal-content">
+            <div class="modal-title" id="modalTitle">事件触发!</div>
+            <div class="modal-text" id="modalText">...</div>
+            <button class="modal-btn" id="modalBtn">确定</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 游戏数据 ====================
+        const game = {
+            coins: 0,
+            clickLevel: 1,
+            minerCount: 0,
+            speedLevel: 1,
+            effLevel: 1,
+            
+            talentPoints: 0,
+            talents: { click: 0, miner: 0, eco: 0 },
+            talentBoughtCount: 0,
+            
+            rebirthCount: 0,
+            maxLevels: { click: 10, miner: 8, speed: 8, eff: 6 },
+            costReduction: 0,
+            
+            permanentBonus: 0,
+            
+            // Buff状态
+            buffs: {
+                clickBoost: 0,
+                minerBoost: 0,
+                goldRain: 0,
+                discount: 0,
+                minerRest: 0
+            },
+            
+            // 事件系统
+            eventTimer: 180,
+            normalStreak: 0,
+            rareStreak: 0,
+            lastEventType: '',
+            merchantAvailable: false
+        };
+
+        // ==================== 升级数据表 ====================
+        const clickUpgradeData = {
+            1: { power: 0.1, cost: 0 },
+            2: { power: 0.15, cost: 15 },
+            3: { power: 0.22, cost: 40 },
+            4: { power: 0.32, cost: 100 },
+            5: { power: 0.45, cost: 250 },
+            6: { power: 0.65, cost: 600 },
+            7: { power: 0.9, cost: 1500 },
+            8: { power: 1.25, cost: 3500 },
+            9: { power: 1.7, cost: 8000 },
+            10: { power: 2.3, cost: 18000 }
+        };
+
+        const speedUpgradeData = {
+            1: { multiplier: 1.0, cost: 0 },
+            2: { multiplier: 1.3, cost: 150 },
+            3: { multiplier: 1.7, cost: 400 },
+            4: { multiplier: 2.2, cost: 1000 },
+            5: { multiplier: 2.8, cost: 2500 },
+            6: { multiplier: 3.5, cost: 6000 },
+            7: { multiplier: 4.3, cost: 14000 },
+            8: { multiplier: 5.2, cost: 32000 }
+        };
+
+        const effUpgradeData = {
+            1: { bonus: 0, cost: 0 },
+            2: { bonus: 0.08, cost: 1200 },
+            3: { bonus: 0.15, cost: 3000 },
+            4: { bonus: 0.25, cost: 7500 },
+            5: { bonus: 0.38, cost: 18000 },
+            6: { bonus: 0.55, cost: 42000 }
+        };
+
+        // ==================== 计算函数 ====================
+        function getClickPower() {
+            let base = clickUpgradeData[game.clickLevel].power + game.permanentBonus;
+            let multiplier = 1 + game.talents.click * 0.04;
+            if (game.buffs.clickBoost > 0) multiplier *= 1.15;
+            if (game.buffs.goldRain > 0) multiplier *= 2;
+            return base * multiplier;
+        }
+
+        function getMinerPower() {
+            if (game.minerCount === 0 || game.buffs.minerRest > 0) return 0;
+            let base = (0.2 + effUpgradeData[game.effLevel].bonus) * game.minerCount;
+            let speedMult = speedUpgradeData[game.speedLevel].multiplier;
+            let talentMult = 1 + game.talents.miner * 0.04;
+            let buffMult = 1;
+            if (game.buffs.minerBoost > 0) buffMult *= 1.2;
+            if (game.buffs.goldRain > 0) buffMult *= 2;
+            return base * speedMult * talentMult * buffMult;
+        }
+
+        function getClickCost() {
+            if (game.clickLevel >= game.maxLevels.click) return Infinity;
+            let base = clickUpgradeData[game.clickLevel + 1]?.cost || 0;
+            return Math.floor(base * Math.pow(0.92, game.rebirthCount) * getCostReduction());
+        }
+
+        function getMinerCost() {
+            if (game.minerCount >= game.maxLevels.miner) return Infinity;
+            let costs = [30, 80, 200, 500, 1200, 3000, 7500, 18000];
+            let base = costs[game.minerCount] || 0;
+            return Math.floor(base * Math.pow(0.92, game.rebirthCount) * getCostReduction());
+        }
+
+        function getSpeedCost() {
+            if (game.speedLevel >= game.maxLevels.speed) return Infinity;
+            let base = speedUpgradeData[game.speedLevel + 1]?.cost || 0;
+            return Math.floor(base * Math.pow(0.92, game.rebirthCount) * getCostReduction());
+        }
+
+        function getEffCost() {
+            if (game.effLevel >= game.maxLevels.eff) return Infinity;
+            let base = effUpgradeData[game.effLevel + 1]?.cost || 0;
+            return Math.floor(base * Math.pow(0.92, game.rebirthCount) * getCostReduction());
+        }
+
+        function getCostReduction() {
+            return 1 - game.talents.eco * 0.02;
+        }
+
+        // ==================== 更新UI ====================
+        function updateUI() {
+            // 金币显示
+            document.getElementById('coinDisplay').textContent = formatCoins(game.coins);
+            document.getElementById('coinsPerSec').textContent = getMinerPower().toFixed(2);
+            document.getElementById('coinsPerClick').textContent = ` | 每次点击: ${getClickPower().toFixed(3)} 金币`;
+            
+            // 统计
+            document.getElementById('clickLevel').textContent = game.clickLevel;
+            document.getElementById('minerCount').textContent = game.minerCount;
+            document.getElementById('speedLevel').textContent = game.speedLevel;
+            document.getElementById('effLevel').textContent = game.effLevel;
+            document.getElementById('talentPoints').textContent = game.talentPoints;
+            document.getElementById('rebirthCount').textContent = game.rebirthCount;
+            
+            // 升级显示
+            document.getElementById('clickLevelDisplay').textContent = game.clickLevel;
+            document.getElementById('clickPower').textContent = getClickPower().toFixed(3);
+            document.getElementById('clickCost').textContent = formatCost(getClickCost());
+            document.getElementById('clickLimit').textContent = game.clickLevel;
+            document.getElementById('clickMax').textContent = game.maxLevels.click;
+            
+            document.getElementById('minerCountDisplay').textContent = game.minerCount;
+            document.getElementById('minerPower').textContent = getMinerPower().toFixed(2);
+            document.getElementById('minerCost').textContent = formatCost(getMinerCost());
+            document.getElementById('minerLimit').textContent = game.minerCount;
+            document.getElementById('minerMax').textContent = game.maxLevels.miner;
+            
+            document.getElementById('speedLevelDisplay').textContent = game.speedLevel;
+            document.getElementById('speedMultiplier').textContent = speedUpgradeData[game.speedLevel].multiplier.toFixed(1);
+            document.getElementById('speedCost').textContent = formatCost(getSpeedCost());
+            document.getElementById('speedLimit').textContent = game.speedLevel;
+            document.getElementById('speedMax').textContent = game.maxLevels.speed;
+            
+            // 效率升级解锁
+            const effUpgrade = document.getElementById('effUpgrade');
+            if (game.minerCount >= 5) {
+                effUpgrade.classList.remove('locked');
+                document.getElementById('effBtn').disabled = false;
+            } else {
+                effUpgrade.classList.add('locked');
+                document.getElementById('effBtn').disabled = true;
+            }
+            document.getElementById('effLevelDisplay').textContent = game.effLevel;
+            document.getElementById('effBonus').textContent = (0.2 + effUpgradeData[game.effLevel].bonus).toFixed(2);
+            document.getElementById('effValue').textContent = effUpgradeData[game.effLevel].bonus.toFixed(2);
+            document.getElementById('effCost').textContent = formatCost(getEffCost());
+            document.getElementById('effLimit').textContent = game.effLevel;
+            document.getElementById('effMax').textContent = game.maxLevels.eff;
+            
+            // 天赋显示
+            document.getElementById('clickTalent').textContent = game.talents.click;
+            document.getElementById('minerTalent').textContent = game.talents.miner;
+            document.getElementById('ecoTalent').textContent = game.talents.eco;
+            document.getElementById('talentBuyCount').textContent = game.talentBoughtCount + 1;
+            document.getElementById('talentCost').textContent = formatCost(getTalentCost());
+            
+            document.getElementById('clickTalentBtn').disabled = game.talentPoints < 1;
+            document.getElementById('minerTalentBtn').disabled = game.talentPoints < 1;
+            document.getElementById('ecoTalentBtn').disabled = game.talentPoints < 1;
+            document.getElementById('buyTalentBtn').disabled = game.coins < getTalentCost();
+            
+            // 升级按钮状态
+            document.getElementById('clickUpgradeBtn').disabled = game.coins < getClickCost() || game.clickLevel >= game.maxLevels.click;
+            document.getElementById('minerBtn').disabled = game.coins < getMinerCost() || game.minerCount >= game.maxLevels.miner;
+            document.getElementById('speedBtn').disabled = game.coins < getSpeedCost() || game.speedLevel >= game.maxLevels.speed;
+            document.getElementById('effBtn').disabled = game.coins < getEffCost() || game.effLevel >= game.maxLevels.eff || game.minerCount < 5;
+            
+            // 上限显示
+            document.getElementById('maxClick').textContent = game.maxLevels.click;
+            document.getElementById('maxMiner').textContent = game.maxLevels.miner;
+            document.getElementById('maxSpeed').textContent = game.maxLevels.speed;
+            document.getElementById('maxEff').textContent = game.maxLevels.eff;
+            
+            // 转生按钮
+            const canRebirth = game.clickLevel >= game.maxLevels.click && 
+                              game.minerCount >= game.maxLevels.miner && 
+                              game.speedLevel >= game.maxLevels.speed && 
+                              game.effLevel >= game.maxLevels.eff;
+            const rebirthBtn = document.getElementById('rebirthBtn');
+            if (canRebirth) {
+                rebirthBtn.disabled = false;
+                rebirthBtn.textContent = '🔄 挖掘新山脉 (转生)';
+            } else {
+                rebirthBtn.disabled = true;
+                rebirthBtn.textContent = '🔒 未达到转生条件';
+            }
+            
+            // Buff指示器
+            updateBuffIndicators();
+            
+            // 更新小圆圈
+            updateMiners();
+        }
+
+        function formatCoins(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(2) + 'M 金币';
+            if (num >= 1000) return (num / 1000).toFixed(2) + 'K 金币';
+            return num.toFixed(2) + ' 金币';
+        }
+
+        function formatCost(cost) {
+            if (cost === Infinity) return 'MAX';
+            if (cost >= 1000000) return (cost / 1000000).toFixed(1) + 'M';
+            if (cost >= 1000) return (cost / 1000).toFixed(1) + 'K';
+            return cost.toString();
+        }
+
+        function updateBuffIndicators() {
+            const container = document.getElementById('buffIndicators');
+            let html = '';
+            if (game.buffs.clickBoost > 0) html += '<span class="buff-indicator buff-click">点击+15%</span>';
+            if (game.buffs.minerBoost > 0) html += '<span class="buff-indicator buff-miner">小圆圈+20%</span>';
+            if (game.buffs.goldRain > 0) html += '<span class="buff-indicator buff-gold">金币雨×2</span>';
+            if (game.buffs.discount > 0) html += '<span class="buff-indicator buff-discount">-50%</span>';
+            if (game.buffs.minerRest > 0) html += '<span class="buff-indicator" style="background:rgba(231,76,60,0.3);color:#e74c3c;">休息中-50%</span>';
+            container.innerHTML = html;
+        }
+
+        // ==================== 小圆圈动画 ====================
+        function updateMiners() {
+            const container = document.getElementById('minersContainer');
+            const currentMiners = container.children.length;
+            
+            if (game.minerCount > currentMiners) {
+                // 添加小圆圈
+                for (let i = currentMiners; i < game.minerCount; i++) {
+                    const miner = document.createElement('div');
+                    miner.className = 'miner';
+                    miner.style.animationDelay = -(i * 0.5) + 's';
+                    miner.style.top = '50%';
+                    miner.style.left = '50%';
+                    miner.style.marginTop = '-10px';
+                    miner.style.marginLeft = '-10px';
+                    container.appendChild(miner);
+                }
+            } else if (game.minerCount < currentMiners) {
+                // 移除小圆圈
+                while (container.children.length > game.minerCount) {
+                    container.removeChild(container.lastChild);
+                }
+            }
+        }
+
+        // ==================== 点击处理 ====================
+        document.getElementById('mountain').addEventListener('click', (e) => {
+            const power = getClickPower();
+            game.coins += power;
+            
+            // 浮动金币
+            const coin = document.createElement('div');
+            coin.className = 'floating-coin';
+            coin.textContent = '+' + power.toFixed(2);
+            coin.style.left = e.clientX + 'px';
+            coin.style.top = e.clientY + 'px';
+            document.body.appendChild(coin);
+            setTimeout(() => coin.remove(), 1000);
+            
+            // 点击效果
+            const mountain = document.getElementById('mountain');
+            mountain.style.transform = 'scale(0.95)';
+            setTimeout(() => mountain.style.transform = 'scale(1)', 100);
+            
+            updateUI();
+        });
+
+        // ==================== 升级处理 ====================
+        document.getElementById('clickUpgradeBtn').addEventListener('click', () => {
+            const cost = getClickCost();
+            if (game.coins >= cost && game.clickLevel < game.maxLevels.click) {
+                game.coins -= cost;
+                game.clickLevel++;
+                updateUI();
+            }
+        });
+
+        document.getElementById('minerBtn').addEventListener('click', () => {
+            const cost = getMinerCost();
+            if (game.coins >= cost && game.minerCount < game.maxLevels.miner) {
+                game.coins -= cost;
+                game.minerCount++;
+                updateUI();
+            }
+        });
+
+        document.getElementById('speedBtn').addEventListener('click', () => {
+            const cost = getSpeedCost();
+            if (game.coins >= cost && game.speedLevel < game.maxLevels.speed) {
+                game.coins -= cost;
+                game.speedLevel++;
+                updateUI();
+            }
+        });
+
+        document.getElementById('effBtn').addEventListener('click', () => {
+            const cost = getEffCost();
+            if (game.coins >= cost && game.effLevel < game.maxLevels.eff && game.minerCount >= 5) {
+                game.coins -= cost;
+                game.effLevel++;
+                updateUI();
+            }
+        });
+
+        // ==================== 天赋系统 ====================
+        document.getElementById('clickTalentBtn').addEventListener('click', () => {
+            if (game.talentPoints > 0 && game.talents.click < 20) {
+                game.talentPoints--;
+                game.talents.click++;
+                updateUI();
+            }
+        });
+
+        document.getElementById('minerTalentBtn').addEventListener('click', () => {
+            if (game.talentPoints > 0 && game.talents.miner < 20) {
+                game.talentPoints--;
+                game.talents.miner++;
+                updateUI();
+            }
+        });
+
+        document.getElementById('ecoTalentBtn').addEventListener('click', () => {
+            if (game.talentPoints > 0 && game.talents.eco < 20) {
+                game.talentPoints--;
+                game.talents.eco++;
+                updateUI();
+            }
+        });
+
+        function getTalentCost() {
+            return (game.talentBoughtCount + 1) * 5000;
+        }
+
+        document.getElementById('buyTalentBtn').addEventListener('click', () => {
+            const cost = getTalentCost();
+            if (game.coins >= cost) {
+                game.coins -= cost;
+                game.talentPoints++;
+                game.talentBoughtCount++;
+                updateUI();
+            }
+        });
+
+        // ==================== 转生系统 ====================
+        document.getElementById('rebirthBtn').addEventListener('click', () => {
+            const canRebirth = game.clickLevel >= game.maxLevels.click && 
+                              game.minerCount >= game.maxLevels.miner && 
+                              game.speedLevel >= game.maxLevels.speed && 
+                              game.effLevel >= game.maxLevels.eff;
+            
+            if (canRebirth) {
+                // 重置等级
+                game.clickLevel = 1;
+                game.minerCount = 0;
+                game.speedLevel = 1;
+                game.effLevel = 1;
+                
+                // 提升上限
+                game.maxLevels.click += 5;
+                game.maxLevels.miner += 5;
+                game.maxLevels.speed += 5;
+                game.maxLevels.eff += 5;
+                
+                game.rebirthCount++;
+                
+                showModal('转生成功!', 
+                    `挖掘新山脉完成!\n\n` +
+                    `各系统等级上限 +5\n` +
+                    `升级花费基数降低 8%\n` +
+                    `当前转生次数: ${game.rebirthCount}`);
+                
+                updateUI();
+            }
+        });
+
+        // ==================== 随机事件系统 ====================
+        const events = {
+            // 普通事件 (60%)
+            breeze: {
+                name: '微风拂过',
+                desc: '无事发生，平静的三分钟',
+                type: 'normal',
+                effect: () => {}
+            },
+            pocketMoney: {
+                name: '发现零钱',
+                desc: '立即获得当前每秒收益的30秒产出',
+                type: 'normal',
+                effect: () => {
+                    const bonus = getMinerPower() * 30;
+                    game.coins += bonus;
+                    showModal('发现零钱!', `你发现了 ${bonus.toFixed(2)} 金币!`);
+                }
+            },
+            minerCheer: {
+                name: '小圆圈加油',
+                desc: '小圆圈效率临时提升20%，持续60秒',
+                type: 'normal',
+                effect: () => {
+                    game.buffs.minerBoost = 60;
+                    showModal('小圆圈加油!', '小圆圈们干劲十足! 效率+20% (60秒)');
+                }
+            },
+            hotHand: {
+                name: '点击手感火热',
+                desc: '点击收益临时提升15%，持续90秒',
+                type: 'normal',
+                effect: () => {
+                    game.buffs.clickBoost = 90;
+                    showModal('手感火热!', '你的点击手感火热! 点击收益+15% (90秒)');
+                }
+            },
+            
+            // 稀有事件 (25%)
+            goldRain: {
+                name: '金币雨',
+                desc: '所有收益翻倍，持续15秒',
+                type: 'rare',
+                effect: () => {
+                    game.buffs.goldRain = 15;
+                    showModal('金币雨!', '天降金币雨! 所有收益×2 (15秒)');
+                }
+            },
+            malfunction: {
+                name: '设备故障',
+                desc: '所有小圆圈停止工作，持续30秒',
+                type: 'rare',
+                effect: () => {
+                    game.buffs.minerRest = 30;
+                    showModal('设备故障!', '小圆圈们的设备出故障了，正在维修... (30秒)');
+                }
+            },
+            luckyDiscount: {
+                name: '幸运折扣',
+                desc: '下一次升级花费降低50%，持续120秒或直到使用',
+                type: 'rare',
+                effect: () => {
+                    game.buffs.discount = 120;
+                    showModal('幸运折扣!', '下次升级花费-50%! (120秒或直到使用)');
+                }
+            },
+            doubleTime: {
+                name: '双倍时间',
+                desc: '接下来3分钟内，自动抽取间隔缩短为90秒',
+                type: 'rare',
+                effect: () => {
+                    showModal('双倍时间!', '事件触发间隔缩短为90秒! (3分钟)');
+                }
+            },
+            
+            // 史诗事件 (10%)
+            mountainShake: {
+                name: '山体震颤',
+                desc: '立即获得5分钟的小圆圈总收益，但接下来60秒内小圆圈收益降低50%(需要休息)',
+                type: 'epic',
+                effect: () => {
+                    const bonus = getMinerPower() * 300;
+                    game.coins += bonus;
+                    game.buffs.minerRest = 60;
+                    showModal('山体震颤!', 
+                        `山体震颤让你获得了 ${bonus.toFixed(2)} 金币!\n` +
+                        `但小圆圈们需要休息60秒...`);
+                }
+            },
+            mysteryMerchant: {
+                name: '神秘商人',
+                desc: '随机出现一个免费升级选项，限购1次',
+                type: 'epic',
+                effect: () => {
+                    game.merchantAvailable = true;
+                    showModal('神秘商人!', '神秘商人出现了!\n\n所有可升级项目限购一次免费升级!');
+                }
+            },
+            
+            // 传说事件 (5%)
+            allUpgrade: {
+                name: '全部升级',
+                desc: '所有可升级项目自动提升1级(不消耗金币，受上限限制)',
+                type: 'legendary',
+                effect: () => {
+                    if (game.clickLevel < game.maxLevels.click) game.clickLevel++;
+                    if (game.minerCount < game.maxLevels.miner) game.minerCount++;
+                    if (game.speedLevel < game.maxLevels.speed) game.speedLevel++;
+                    if (game.effLevel < game.maxLevels.eff && game.minerCount >= 5) game.effLevel++;
+                    showModal('全部升级!', '传说之力降临!\n所有项目自动提升1级!');
+                }
+            },
+            mountainBlessing: {
+                name: '金币山祝福',
+                desc: '永久提升点击力0.05(可叠加，转生保留)',
+                type: 'legendary',
+                effect: () => {
+                    game.permanentBonus += 0.05;
+                    showModal('金币山祝福!', `金币山赐予你力量!\n永久点击力 +0.05\n当前永久加成: ${game.permanentBonus.toFixed(2)}`);
+                }
+            }
+        };
+
+        function triggerEvent() {
+            let availableEvents = Object.keys(events);
+            
+            // 概率修正
+            let rarityRoll = Math.random();
+            let targetRarity = 'normal';
+            
+            // 连续3次普通必出稀有及以上
+            if (game.normalStreak >= 3) {
+                targetRarity = 'rare';
+                rarityRoll = 0.7;
+                game.normalStreak = 0;
+            }
+            
+            // 连续5次未触发史诗/传说
+            if (game.rareStreak >= 5) {
+                rarityRoll = Math.random();
+                if (rarityRoll < 0.6) targetRarity = 'epic';
+                else targetRarity = 'legendary';
+                game.rareStreak = 0;
+            }
+            
+            // 基础概率
+            if (rarityRoll < 0.6) targetRarity = 'normal';
+            else if (rarityRoll < 0.85) targetRarity = 'rare';
+            else if (rarityRoll < 0.95) targetRarity = 'epic';
+            else targetRarity = 'legendary';
+            
+            // 过滤事件
+            const filteredEvents = availableEvents.filter(k => events[k].type === targetRarity);
+            const eventKey = filteredEvents[Math.floor(Math.random() * filteredEvents.length)];
+            const event = events[eventKey];
+            
+            // 更新连抽计数
+            if (event.type === 'normal') {
+                game.normalStreak++;
+                game.rareStreak++;
+            } else {
+                game.normalStreak = 0;
+                if (event.type === 'epic' || event.type === 'legendary') {
+                    game.rareStreak = 0;
+                } else {
+                    game.rareStreak++;
+                }
+            }
+            
+            // 设备故障不会连续触发
+            if (eventKey === 'malfunction' && game.lastEventType === 'malfunction') {
+                triggerEvent();
+                return;
+            }
+            
+            game.lastEventType = eventKey;
+            
+            // 显示事件
+            document.getElementById('eventName').textContent = event.name;
+            document.getElementById('eventDesc').textContent = event.desc;
+            document.getElementById('currentEvent').style.borderColor = 
+                event.type === 'normal' ? '#888' :
+                event.type === 'rare' ? '#4ecdc4' :
+                event.type === 'epic' ? '#9b59b6' : '#ffd700';
+            
+            // 执行效果
+            event.effect();
+            
+            // 重置计时
+            game.eventTimer = 180;
+        }
+
+        function showModal(title, text) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalText').textContent = text;
+            document.getElementById('eventModal').classList.add('active');
+        }
+
+        document.getElementById('modalBtn').addEventListener('click', () => {
+            document.getElementById('eventModal').classList.remove('active');
+        });
+
+        // ==================== 游戏循环 ====================
+        let lastTime = Date.now();
+        
+        function gameLoop() {
+            const now = Date.now();
+            const delta = (now - lastTime) / 1000;
+            lastTime = now;
+            
+            // 自动金币
+            const minerPower = getMinerPower();
+            game.coins += minerPower * delta;
+            
+            // Buff倒计时
+            if (game.buffs.clickBoost > 0) game.buffs.clickBoost -= delta;
+            if (game.buffs.minerBoost > 0) game.buffs.minerBoost -= delta;
+            if (game.buffs.goldRain > 0) game.buffs.goldRain -= delta;
+            if (game.buffs.discount > 0) game.buffs.discount -= delta;
+            if (game.buffs.minerRest > 0) game.buffs.minerRest -= delta;
+            
+            // 事件计时
+            game.eventTimer -= delta;
+            
+            // 更新计时器显示
+            const drawBtn = document.getElementById('drawEventBtn');
+            if (game.eventTimer <= 0) {
+                game.eventTimer = 0;
+                document.getElementById('eventTimer').textContent = '可抽取';
+                document.getElementById('eventName').textContent = '准备就绪';
+                document.getElementById('eventDesc').textContent = '点击下方按钮抽取随机事件';
+                drawBtn.style.display = 'block';
+            } else {
+                const mins = Math.floor(game.eventTimer / 60);
+                const secs = Math.floor(game.eventTimer % 60);
+                document.getElementById('eventTimer').textContent = 
+                    `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                drawBtn.style.display = 'none';
+            }
+            
+            updateUI();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 抽取事件按钮
+        document.getElementById('drawEventBtn').addEventListener('click', () => {
+            if (game.eventTimer <= 0) {
+                triggerEvent();
+                game.eventTimer = 180;
+                document.getElementById('drawEventBtn').style.display = 'none';
+            }
+        });
+
+        // 启动游戏
+        gameLoop();
+    </script>
+</body>
+</html>

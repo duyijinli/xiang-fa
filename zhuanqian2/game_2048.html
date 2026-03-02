@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2048 金币游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 32px;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            text-align: center;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .info-box label {
+            display: block;
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .info-box .value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .game-board {
+            background: #bbada0;
+            border-radius: 10px;
+            padding: 10px;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .grid-cell {
+            background: rgba(238, 228, 218, 0.35);
+            border-radius: 5px;
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            font-weight: bold;
+            color: #776e65;
+            transition: all 0.15s ease;
+        }
+
+        .grid-cell[data-value="2"] {
+            background: #eee4da;
+            color: #776e65;
+        }
+
+        .grid-cell[data-value="4"] {
+            background: #ede0c8;
+            color: #776e65;
+        }
+
+        .grid-cell[data-value="8"] {
+            background: #f2b179;
+            color: #f9f6f2;
+        }
+
+        .grid-cell[data-value="16"] {
+            background: #f59563;
+            color: #f9f6f2;
+        }
+
+        .grid-cell[data-value="32"] {
+            background: #f67c5f;
+            color: #f9f6f2;
+        }
+
+        .grid-cell[data-value="64"] {
+            background: #f65e3b;
+            color: #f9f6f2;
+        }
+
+        .grid-cell[data-value="128"] {
+            background: #edcf72;
+            color: #f9f6f2;
+            font-size: 24px;
+        }
+
+        .grid-cell[data-value="256"] {
+            background: #edcc61;
+            color: #f9f6f2;
+            font-size: 24px;
+        }
+
+        .grid-cell[data-value="512"] {
+            background: #edc850;
+            color: #f9f6f2;
+            font-size: 24px;
+        }
+
+        .grid-cell[data-value="1024"] {
+            background: #edc53f;
+            color: #f9f6f2;
+            font-size: 20px;
+        }
+
+        .grid-cell[data-value="2048"] {
+            background: #edc22e;
+            color: #f9f6f2;
+            font-size: 20px;
+            box-shadow: 0 0 15px rgba(237, 194, 46, 0.5);
+            animation: pulse 1s infinite;
+        }
+
+        .grid-cell[data-value="4096"] {
+            background: #3c3a32;
+            color: #f9f6f2;
+            font-size: 20px;
+            box-shadow: 0 0 20px rgba(60, 58, 50, 0.7);
+            animation: pulse 0.5s infinite;
+        }
+
+        .grid-cell[data-value="8192"] {
+            background: #1a1916;
+            color: #f9f6f2;
+            font-size: 20px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-start:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-start:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .rules {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .rules h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .rules ul {
+            padding-left: 20px;
+        }
+
+        .rules li {
+            margin-bottom: 5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        .modal .win { color: #4CAF50; }
+        .modal .lose { color: #f44336; }
+
+        .reward-info {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .reward-info p {
+            margin: 5px 0;
+            font-size: 16px;
+        }
+
+        .reward-info .total {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 10px;
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 15px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .arrow-keys {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .arrow-row {
+            display: flex;
+            gap: 5px;
+        }
+
+        .arrow {
+            width: 40px;
+            height: 40px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>2048 金币版</h1>
+        
+        <div class="info-panel">
+            <div class="info-box">
+                <label>金币</label>
+                <span class="value" id="coins">100</span>
+            </div>
+            <div class="info-box">
+                <label>当前得分</label>
+                <span class="value" id="score">0</span>
+            </div>
+            <div class="info-box">
+                <label>最高方块</label>
+                <span class="value" id="maxTile">0</span>
+            </div>
+        </div>
+
+        <div class="game-board">
+            <div class="grid-container" id="grid">
+                <div class="grid-cell" data-row="0" data-col="0"></div>
+                <div class="grid-cell" data-row="0" data-col="1"></div>
+                <div class="grid-cell" data-row="0" data-col="2"></div>
+                <div class="grid-cell" data-row="0" data-col="3"></div>
+                <div class="grid-cell" data-row="1" data-col="0"></div>
+                <div class="grid-cell" data-row="1" data-col="1"></div>
+                <div class="grid-cell" data-row="1" data-col="2"></div>
+                <div class="grid-cell" data-row="1" data-col="3"></div>
+                <div class="grid-cell" data-row="2" data-col="0"></div>
+                <div class="grid-cell" data-row="2" data-col="1"></div>
+                <div class="grid-cell" data-row="2" data-col="2"></div>
+                <div class="grid-cell" data-row="2" data-col="3"></div>
+                <div class="grid-cell" data-row="3" data-col="0"></div>
+                <div class="grid-cell" data-row="3" data-col="1"></div>
+                <div class="grid-cell" data-row="3" data-col="2"></div>
+                <div class="grid-cell" data-row="3" data-col="3"></div>
+            </div>
+        </div>
+
+        <button class="btn btn-start" id="startBtn" onclick="startGame()">
+            开始游戏 (花费 20 金币)
+        </button>
+
+        <div class="controls">
+            <p>使用方向键或 WASD 控制</p>
+            <div class="arrow-keys">
+                <div class="arrow">↑</div>
+                <div class="arrow-row">
+                    <div class="arrow">←</div>
+                    <div class="arrow">↓</div>
+                    <div class="arrow">→</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="rules">
+            <h3>游戏规则</h3>
+            <ul>
+                <li>开始游戏需花费 <strong>20 金币</strong></li>
+                <li>使用方向键移动方块，相同数字会合并</li>
+                <li>游戏结束时结算奖励：</li>
+                <li>&nbsp;&nbsp;• 每有一个 <strong>2048</strong> = <strong>+500 金币</strong></li>
+                <li>&nbsp;&nbsp;• 每有一个 <strong>4096</strong> = <strong>+5000 金币</strong></li>
+                <li>无法移动时游戏结束</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">游戏结束</h2>
+            <div class="reward-info">
+                <p>最终得分: <strong id="finalScore">0</strong></p>
+                <p>2048 方块: <strong id="count2048">0</strong> 个 (+<span id="reward2048">0</span> 金币)</p>
+                <p>4096 方块: <strong id="count4096">0</strong> 个 (+<span id="reward4096">0</span> 金币)</p>
+                <p class="total">总奖励: <span id="totalReward">0</span> 金币</p>
+            </div>
+            <button class="btn btn-start" onclick="closeModal()">确定</button>
+        </div>
+    </div>
+
+    <script>
+        let board = [];
+        let score = 0;
+        let coins = 100;
+        let gameActive = false;
+        let hasMoved = false;
+
+        // 初始化
+        function init() {
+            loadCoins();
+            // 初始化空棋盘
+            board = Array(4).fill(null).map(() => Array(4).fill(0));
+            updateDisplay();
+            document.addEventListener('keydown', handleKeydown);
+            
+            // 触摸支持
+            let touchStartX = 0;
+            let touchStartY = 0;
+            
+            document.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            });
+            
+            document.addEventListener('touchend', (e) => {
+                if (!gameActive) return;
+                
+                let touchEndX = e.changedTouches[0].clientX;
+                let touchEndY = e.changedTouches[0].clientY;
+                
+                let dx = touchEndX - touchStartX;
+                let dy = touchEndY - touchStartY;
+                
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    if (dx > 0) move('right');
+                    else move('left');
+                } else {
+                    if (dy > 0) move('down');
+                    else move('up');
+                }
+            });
+        }
+
+        function loadCoins() {
+            const saved = localStorage.getItem('coins_2048');
+            if (saved !== null) {
+                coins = parseInt(saved);
+            }
+        }
+
+        function saveCoins() {
+            localStorage.setItem('coins_2048', coins);
+        }
+
+        function startGame() {
+            if (coins < 20) {
+                alert('金币不足！你需要至少 20 金币才能开始游戏。');
+                return;
+            }
+
+            coins -= 20;
+            saveCoins();
+            gameActive = true;
+            score = 0;
+            board = Array(4).fill(null).map(() => Array(4).fill(0));
+            
+            addRandomTile();
+            addRandomTile();
+            updateDisplay();
+            
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('startBtn').textContent = '游戏中...';
+        }
+
+        function addRandomTile() {
+            const emptyCells = [];
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    if (board[r][c] === 0) {
+                        emptyCells.push({r, c});
+                    }
+                }
+            }
+            
+            if (emptyCells.length > 0) {
+                const {r, c} = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                board[r][c] = Math.random() < 0.9 ? 2 : 4;
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('coins').textContent = coins;
+            document.getElementById('score').textContent = score;
+            
+            let maxTile = 0;
+            const cells = document.querySelectorAll('.grid-cell');
+            
+            cells.forEach(cell => {
+                const r = parseInt(cell.dataset.row);
+                const c = parseInt(cell.dataset.col);
+                const value = board[r][c];
+                
+                cell.textContent = value || '';
+                cell.dataset.value = value;
+                
+                if (value > maxTile) maxTile = value;
+            });
+            
+            document.getElementById('maxTile').textContent = maxTile;
+        }
+
+        function handleKeydown(e) {
+            if (!gameActive) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    e.preventDefault();
+                    move('up');
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    e.preventDefault();
+                    move('down');
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    e.preventDefault();
+                    move('left');
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    e.preventDefault();
+                    move('right');
+                    break;
+            }
+        }
+
+        function move(direction) {
+            let moved = false;
+            let newBoard = board.map(row => [...row]);
+            
+            if (direction === 'left' || direction === 'right') {
+                for (let r = 0; r < 4; r++) {
+                    let row = [...board[r]];
+                    if (direction === 'right') row.reverse();
+                    
+                    let newRow = slide(row);
+                    
+                    // 检查是否移动了
+                    if (!arraysEqual(row, newRow)) {
+                        moved = true;
+                    }
+                    
+                    if (direction === 'right') newRow.reverse();
+                    newBoard[r] = newRow;
+                }
+            } else {
+                for (let c = 0; c < 4; c++) {
+                    let col = [board[0][c], board[1][c], board[2][c], board[3][c]];
+                    if (direction === 'down') col.reverse();
+                    
+                    let newCol = slide(col);
+                    
+                    // 检查是否移动了
+                    if (!arraysEqual(col, newCol)) {
+                        moved = true;
+                    }
+                    
+                    if (direction === 'down') newCol.reverse();
+                    
+                    for (let r = 0; r < 4; r++) {
+                        newBoard[r][c] = newCol[r];
+                    }
+                }
+            }
+            
+            if (moved) {
+                board = newBoard;
+                addRandomTile();
+                updateDisplay();
+                
+                if (isGameOver()) {
+                    endGame();
+                }
+            }
+        }
+
+        function arraysEqual(a, b) {
+            return a.length === b.length && a.every((val, i) => val === b[i]);
+        }
+
+        function slide(line) {
+            // 复制原数组
+            let newLine = [...line];
+            
+            // 移除0
+            newLine = newLine.filter(x => x !== 0);
+            
+            // 合并
+            for (let i = 0; i < newLine.length - 1; i++) {
+                if (newLine[i] === newLine[i + 1]) {
+                    newLine[i] *= 2;
+                    score += newLine[i];
+                    newLine.splice(i + 1, 1);
+                }
+            }
+            
+            // 补0
+            while (newLine.length < 4) {
+                newLine.push(0);
+            }
+            
+            return newLine;
+        }
+
+        function isGameOver() {
+            // 检查是否有空格
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    if (board[r][c] === 0) return false;
+                }
+            }
+            
+            // 检查是否可以合并
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    if (c < 3 && board[r][c] === board[r][c + 1]) return false;
+                    if (r < 3 && board[r][c] === board[r + 1][c]) return false;
+                }
+            }
+            
+            return true;
+        }
+
+        function endGame() {
+            gameActive = false;
+            
+            // 统计奖励
+            let count2048 = 0;
+            let count4096 = 0;
+            
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    if (board[r][c] === 2048) count2048++;
+                    if (board[r][c] === 4096) count4096++;
+                }
+            }
+            
+            const reward2048 = count2048 * 500;
+            const reward4096 = count4096 * 5000;
+            const totalReward = reward2048 + reward4096;
+            
+            coins += totalReward;
+            saveCoins();
+            
+            // 显示结果
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('count2048').textContent = count2048;
+            document.getElementById('reward2048').textContent = reward2048;
+            document.getElementById('count4096').textContent = count4096;
+            document.getElementById('reward4096').textContent = reward4096;
+            document.getElementById('totalReward').textContent = totalReward;
+            
+            const modal = document.getElementById('gameOverModal');
+            const title = document.getElementById('modalTitle');
+            
+            if (totalReward > 0) {
+                title.textContent = '恭喜获得奖励！';
+                title.className = 'win';
+            } else {
+                title.textContent = '游戏结束';
+                title.className = 'lose';
+            }
+            
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('gameOverModal').classList.remove('show');
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('startBtn').textContent = '🎲 开始游戏 (花费 20 金币)';
+            updateDisplay();
+        }
+
+        // 初始化游戏
+        init();
+    </script>
+</body>
+</html>
