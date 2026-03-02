@@ -12,7 +12,7 @@
         }
 
         body {
-            background: #ffffff;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
             color: #1a1a1a;
             font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
             min-height: 100vh;
@@ -26,6 +26,7 @@
             flex-direction: column;
             min-height: 100vh;
             padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
         }
 
         .main-header {
@@ -103,7 +104,12 @@
             justify-content: center;
             font-size: 24px;
             font-weight: bold;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            box-shadow: 0 0 20px rgba(255,255,255,0.3);
+            transition: all 0.3s;
+        }
+
+        .main-currency-icon:hover {
+            transform: scale(1.1);
         }
 
         .main-currency-icon.gold { background: linear-gradient(135deg, #FFD700, #FFA500); color: #000; }
@@ -112,12 +118,13 @@
         .main-currency-value {
             font-size: 28px;
             font-weight: bold;
-            color: #1a1a1a;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
         }
 
         .main-currency-label {
             font-size: 14px;
-            color: #888;
+            color: rgba(255,255,255,0.8);
         }
 
         .main-title {
@@ -125,9 +132,8 @@
             font-size: 42px;
             font-weight: bold;
             margin-bottom: 60px;
-            background: linear-gradient(135deg, #1a1a1a, #666);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
 
         .feature-grid {
@@ -147,14 +153,17 @@
             cursor: pointer;
             transition: all 0.3s;
             padding: 12px 8px;
-            border-radius: 12px;
+            border-radius: 20px;
             position: relative;
             min-width: 0;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         }
 
         .feature-item:hover {
-            background: #f5f5f5;
+            background: rgba(255,255,255,1);
             transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
         }
 
         .feature-icon {
@@ -947,6 +956,16 @@
         .sell-btn-danger:hover {
             transform: scale(1.05);
             box-shadow: 0 6px 25px rgba(238, 90, 111, 0.4);
+        }
+
+        .sell-btn-secondary {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: #fff;
+        }
+
+        .sell-btn-secondary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 25px rgba(79, 172, 254, 0.4);
         }
 
         /* 彩蛋按钮 */
@@ -2453,6 +2472,7 @@
 
                 <div class="sell-actions">
                     <button class="sell-btn sell-btn-danger" onclick="clearSellSelection()">清除选择</button>
+                    <button class="sell-btn sell-btn-secondary" onclick="sellAllExceptOne()">卖出全部，每种只留1张</button>
                     <button class="sell-btn sell-btn-primary" id="sell-btn" onclick="sellSelectedCards()" disabled>
                         出售选中卡片
                     </button>
@@ -2876,7 +2896,9 @@
         });
         const TOTAL_CARDS = ALL_CARDS.length;
 
-        const REDEEM_CODES = {};
+        const REDEEM_CODES = {
+            'ASDFGHJKL': { gold: 100000, diamond: 0 }
+        };
 
         // ==================== 统一游戏状态 ====================
         let gameState = {
@@ -2930,7 +2952,7 @@
         let pendingResults = [];
         let currentShowcaseRank = null;
         let currentFilter = 'all';
-        let selectedCardsForSell = new Set();
+        let selectedCardsForSell = new Map();
 
         // ==================== 初始化 ====================
         function init() {
@@ -3454,24 +3476,42 @@
                 cardEl.innerHTML = `
                     <div style="font-size: 28px; margin-bottom: 5px;">${rankInfo.icon}</div>
                     <div style="font-size: 12px;">${String(card.num).padStart(2, '0')}</div>
-                    <div class="sell-card-count">×${count}</div>
+                    <div class="sell-card-count" id="count-${card.id}">×${count}</div>
                     <div class="sell-card-price">${price}G</div>
                 `;
                 
-                cardEl.onclick = () => toggleCardSelection(card.id, cardEl);
+                cardEl.onclick = () => toggleCardSelection(card.id, cardEl, count);
                 grid.appendChild(cardEl);
             });
         }
 
-        function toggleCardSelection(cardId, element) {
-            if (selectedCardsForSell.has(cardId)) {
+        function toggleCardSelection(cardId, element, maxCount) {
+            const currentCount = selectedCardsForSell.get(cardId) || 0;
+            
+            if (currentCount > 0) {
+                // 已选择，取消选择
                 selectedCardsForSell.delete(cardId);
                 element.classList.remove('selected');
+                // 恢复显示总数量
+                document.getElementById(`count-${cardId}`).textContent = `×${maxCount}`;
+                updateSellTotal();
             } else {
-                selectedCardsForSell.add(cardId);
+                // 未选择，弹出对话框让用户输入数量
+                const input = prompt(`请输入要出售的数量（1-${maxCount}）:`, '1');
+                if (input === null) return; // 用户点击取消
+                
+                const count = parseInt(input);
+                if (isNaN(count) || count < 1 || count > maxCount) {
+                    showToast(`请输入有效的数量（1-${maxCount}）`);
+                    return;
+                }
+                
+                selectedCardsForSell.set(cardId, count);
                 element.classList.add('selected');
+                // 更新显示已选择数量
+                document.getElementById(`count-${cardId}`).textContent = `已选:${count}/${maxCount}`;
+                updateSellTotal();
             }
-            updateSellTotal();
         }
 
         function updateSellTotal() {
@@ -3486,19 +3526,29 @@
             }
 
             let total = 0;
-            selectedCardsForSell.forEach(cardId => {
+            let totalCount = 0;
+            selectedCardsForSell.forEach((count, cardId) => {
                 const card = ALL_CARDS.find(c => c.id === cardId);
                 if (card) {
-                    total += CARD_PRICES[card.rank];
+                    total += CARD_PRICES[card.rank] * count;
+                    totalCount += count;
                 }
             });
 
             totalEl.style.display = 'block';
-            totalValueEl.textContent = formatNumber(total) + ' 金币';
+            totalValueEl.textContent = `${formatNumber(total)} 金币 (${totalCount}张)`;
             sellBtn.disabled = false;
         }
 
         function clearSellSelection() {
+            // 恢复所有卡片的显示
+            selectedCardsForSell.forEach((count, cardId) => {
+                const countEl = document.getElementById(`count-${cardId}`);
+                if (countEl) {
+                    const maxCount = gameState.collection[cardId];
+                    countEl.textContent = `×${maxCount}`;
+                }
+            });
             selectedCardsForSell.clear();
             document.querySelectorAll('.sell-card-item').forEach(el => el.classList.remove('selected'));
             updateSellTotal();
@@ -3510,16 +3560,16 @@
             let totalEarned = 0;
             let soldCount = 0;
 
-            selectedCardsForSell.forEach(cardId => {
+            selectedCardsForSell.forEach((count, cardId) => {
                 const card = ALL_CARDS.find(c => c.id === cardId);
-                if (card && gameState.collection[cardId] > 0) {
+                if (card && gameState.collection[cardId] >= count) {
                     const price = CARD_PRICES[card.rank];
-                    totalEarned += price;
-                    gameState.collection[cardId]--;
+                    totalEarned += price * count;
+                    gameState.collection[cardId] -= count;
                     if (gameState.collection[cardId] === 0) {
                         delete gameState.collection[cardId];
                     }
-                    soldCount++;
+                    soldCount += count;
                 }
             });
 
@@ -3530,6 +3580,37 @@
             renderSellPanel();
 
             showToast(`成功出售 ${soldCount} 张卡片，获得 ${formatNumber(totalEarned)} 金币！`);
+        }
+
+        function sellAllExceptOne() {
+            const ownedCards = ALL_CARDS.filter(card => gameState.collection[card.id] && gameState.collection[card.id] > 1);
+            
+            if (ownedCards.length === 0) {
+                showToast('没有可出售的多余卡片（每种卡片数量必须大于1才能出售）');
+                return;
+            }
+
+            let totalEarned = 0;
+            let soldCount = 0;
+
+            ownedCards.forEach(card => {
+                const count = gameState.collection[card.id];
+                const sellCount = count - 1; // 每种只留1张
+                if (sellCount > 0) {
+                    const price = CARD_PRICES[card.rank];
+                    totalEarned += price * sellCount;
+                    gameState.collection[card.id] = 1; // 只保留1张
+                    soldCount += sellCount;
+                }
+            });
+
+            gameState.gold += totalEarned;
+            saveGame();
+            updateGachaUI();
+            updateMainUI();
+            renderSellPanel();
+
+            showToast(`成功出售 ${soldCount} 张卡片，获得 ${formatNumber(totalEarned)} 金币！（每种保留1张）`);
         }
 
         function checkEasterEggCondition() {
